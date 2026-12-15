@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>War Tank — Tanques clásicos</title>
+  <meta name="description"
+    content="War Tank: juego original de tanques en el navegador. Un jugador, cooperativo y versus, con controles de teclado y táctiles.">
+  <meta name="theme-color" content="#0b1a26">
+  <link rel="canonical" href="https://interactivo.nouslogic.xyz/war-tank">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2300647c'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='26' font-weight='bold' fill='white' text-anchor='middle'%3EWT%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+  <style>
+    :root {
+      --bg: #111;
+      --fg: #eee;
+      --btn: #333;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #111;
+        --fg: #eee;
+        --btn: #333
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #111;
+      --fg: #eee;
+      --btn: #333
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      color: var(--fg);
+      font-family: "Courier New", monospace
+    }
+
+    html {
+      background: #0b1a26 linear-gradient(160deg, #0b1a26 0%, #10263a 45%, #0d1f2d 100%) fixed
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -20%;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(40% 35% at 20% 25%, rgba(77, 225, 255, .12), transparent 70%), radial-gradient(35% 30% at 80% 70%, rgba(120, 160, 255, .12), transparent 70%), radial-gradient(30% 25% at 60% 15%, rgba(90, 220, 170, .08), transparent 70%);
+      animation: drift 40s ease-in-out infinite alternate
+    }
+
+    @keyframes drift {
+      from {
+        transform: translate(0, 0) scale(1)
+      }
+
+      to {
+        transform: translate(4%, 3%) scale(1.08)
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      body::before {
+        animation: none
+      }
+    }
+
+    html.fs {
+      overflow: hidden
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 0 0;
+      min-height: 100vh;
+      box-sizing: border-box
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 480/416;
+      image-rendering: pixelated;
+      background: #000;
+      border: 2px solid rgba(77, 225, 255, .25);
+      border-radius: 10px;
+      box-shadow: 0 0 0 6px rgba(255, 255, 255, .04), 0 20px 60px rgba(0, 0, 0, .45), 0 0 40px rgba(77, 225, 255, .08);
+      touch-action: none
+    }
+
+    #stage {
+      width: 100%;
+      max-width: 720px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px
+    }
+
+    #wrap {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, 740px) 1fr;
+      align-items: center;
+      width: 100%;
+      margin-top: auto
+    }
+
+    #stage {
+      max-width: 740px;
+      padding: 0 10px;
+      box-sizing: border-box
+    }
+
+    #brand {
+      justify-self: start;
+      max-width: 240px;
+      padding-left: 18px;
+      text-align: left
+    }
+
+    #brand h1 {
+      margin: 0 0 12px;
+      font-size: 34px;
+      line-height: 1.05;
+      letter-spacing: .06em;
+      color: #ffd23a;
+      text-shadow: 0 0 18px rgba(255, 210, 58, .25)
+    }
+
+    #brand p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #8ea3b8
+    }
+
+    #brand .tag {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 2px 8px;
+      border: 1px solid rgba(77, 225, 255, .35);
+      border-radius: 999px;
+      font-size: 10px;
+      letter-spacing: .14em;
+      color: #4de1ff;
+      text-transform: uppercase
+    }
+
+    footer {
+      margin-top: auto;
+      width: 100%;
+      box-sizing: border-box;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      font-size: 12px;
+      letter-spacing: .14em;
+      color: #5b7088;
+      background: rgba(0, 0, 0, .28);
+      border-top: 1px solid rgba(77, 225, 255, .15)
+    }
+
+    #brand h1 {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 28px;
+      line-height: 1.3;
+      letter-spacing: .02em
+    }
+
+    #side {
+      justify-self: end;
+      width: 100%;
+      max-width: 250px;
+      padding-right: 18px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: left
+    }
+
+    .pnl {
+      background: linear-gradient(180deg, rgba(77, 225, 255, .07), rgba(255, 255, 255, .02));
+      border: 1px solid rgba(77, 225, 255, .22);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .35)
+    }
+
+    .pnl h3 {
+      margin: 0 0 10px;
+      font: 10px 'Press Start 2P', monospace;
+      color: #ffd23a;
+      letter-spacing: .04em;
+      line-height: 1.4
+    }
+
+    #side #modes {
+      display: flex;
+      flex-direction: column;
+      gap: 8px
+    }
+
+    #side #modes button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      background: rgba(255, 255, 255, .04);
+      color: var(--fg);
+      font: inherit;
+      cursor: pointer;
+      transition: transform .12s, border-color .12s, box-shadow .12s, background .12s
+    }
+
+    #side #modes button:hover {
+      transform: translateY(-2px);
+      border-color: rgba(77, 225, 255, .6)
+    }
+
+    #side #modes button.on {
+      border-color: #4de1ff;
+      background: rgba(77, 225, 255, .1);
+      box-shadow: 0 0 0 1px #4de1ff, 0 0 18px rgba(77, 225, 255, .25);
+      color: var(--fg)
+    }
+
+    #side #modes .ic {
+      flex: 0 0 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      font: 9px 'Press Start 2P', monospace;
+      color: #001;
+      background: #ffd23a
+    }
+
+    #side #modes button[data-m="2"] .ic {
+      background: linear-gradient(90deg, #ffd23a 50%, #4cd964 50%)
+    }
+
+    #side #modes button[data-m="3"] .ic {
+      background: #ff5d5d;
+      color: #fff
+    }
+
+    #side #modes b {
+      display: block;
+      font-size: 13px
+    }
+
+    #side #modes small {
+      display: block;
+      font-size: 10px;
+      color: #8ea3b8;
+      margin-top: 2px;
+      line-height: 1.3
+    }
+
+    .krow {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 11px;
+      color: #9fb2c4
+    }
+
+    .krow .who {
+      flex: 0 0 100%;
+      font: 8px 'Press Start 2P', monospace;
+      margin-bottom: 2px
+    }
+
+    .who.j1 {
+      color: #ffd23a
+    }
+
+    .who.j2 {
+      color: #4cd964
+    }
+
+    .k {
+      display: inline-block;
+      min-width: 20px;
+      padding: 3px 5px;
+      border: 1px solid #4a5a6a;
+      border-bottom-width: 3px;
+      border-radius: 5px;
+      background: #16202c;
+      color: #e8eef5;
+      font: bold 11px monospace;
+      text-align: center
+    }
+
+    .tips {
+      padding-top: 9px;
+      border-top: 1px dashed rgba(255, 255, 255, .14);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 8px;
+      align-items: center;
+      justify-items: start;
+      font-size: 11px;
+      color: #9fb2c4
+    }
+
+    .note {
+      margin-top: 10px;
+      font-size: 10px;
+      color: #6f8498
+    }
+
+    @media (max-width:1100px) {
+      #side {
+        justify-self: center;
+        max-width: 420px;
+        padding: 0 12px
+      }
+    }
+
+    #side #fs {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px dashed rgba(255, 210, 58, .5);
+      border-radius: 10px;
+      background: rgba(255, 210, 58, .07);
+      color: #ffd23a;
+      font: bold 12px monospace;
+      cursor: pointer;
+      transition: background .12s, transform .12s
+    }
+
+    #side #fs:hover {
+      background: rgba(255, 210, 58, .14);
+      transform: translateY(-2px)
+    }
+
+    #fsx {
+      display: none;
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 60;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .3);
+      background: rgba(0, 0, 0, .55);
+      color: #fff;
+      font: bold 14px monospace;
+      cursor: pointer
+    }
+
+    #stage.full #fsx,
+    #stage:fullscreen #fsx {
+      display: block
+    }
+
+    #hud {
+      display: none;
+      width: 100%;
+      box-sizing: border-box;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      background: linear-gradient(180deg, #101a26, #0a1119);
+      border: 1px solid rgba(77, 225, 255, .25);
+      border-radius: 12px
+    }
+
+    #hud div {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0
+    }
+
+    #hud small {
+      font: 7px 'Press Start 2P', monospace;
+      color: #5b7088
+    }
+
+    #hud b {
+      font: bold 15px monospace;
+      color: #fff;
+      margin-top: 5px
+    }
+
+    #hud div:nth-child(1) b {
+      color: #ff5d5d
+    }
+
+    #hud div:nth-child(2) b {
+      color: #4de1ff
+    }
+
+    #hud div:nth-child(3) b {
+      color: #ffd23a
+    }
+
+    #stage.withside {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 250px;
+      grid-template-rows: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px 18px
+    }
+
+    #stage.withside canvas {
+      grid-column: 1;
+      grid-row: 1;
+      height: 100%;
+      width: 100%;
+      flex: none
+    }
+
+    #stage.withside #pad {
+      grid-column: 1;
+      grid-row: 2;
+      justify-self: center
+    }
+
+    #stage.withside #side {
+      grid-column: 2;
+      grid-row: 1/3;
+      align-self: center;
+      justify-self: stretch;
+      width: auto;
+      max-width: none;
+      padding: 0 6px 0 0;
+      max-height: 100%;
+      overflow: auto
+    }
+
+    @media (pointer:coarse) {
+      canvas {
+        aspect-ratio: 1
+      }
+
+      #hud {
+        display: flex
+      }
+
+      #side .pnl:nth-child(2) {
+        display: none
+      }
+
+      #side #modes button[data-m="2"],
+      #side #modes button[data-m="3"] {
+        display: none
+      }
+    }
+
+    #pad {
+      position: relative;
+      overflow: hidden;
+      padding: 16px 22px 28px;
+      border: 2px solid #000;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #2e2e30 0%, #171718 45%, #0b0b0c 100%);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, .14), inset 0 -5px 0 rgba(0, 0, 0, .65), 0 10px 26px rgba(0, 0, 0, .55)
+    }
+
+    #pad::after {
+      content: "";
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 9px;
+      height: 9px;
+      border-radius: 4px;
+      background: repeating-linear-gradient(90deg, #050505 0 3px, #292929 3px 6px)
+    }
+
+    #dpad {
+      background: radial-gradient(circle at 50% 38%, #2d2d2f, #0c0c0d);
+      border: 3px solid #000;
+      box-shadow: inset 0 0 0 4px #1c1c1d, inset 0 6px 14px rgba(0, 0, 0, .85), 0 1px 0 rgba(255, 255, 255, .12)
+    }
+
+    #dpad::before {
+      content: "";
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #000 0 60%, #171717 61% 100%);
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, .95)
+    }
+
+    #pad #dpad button {
+      width: 28px;
+      height: 28px;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      color: #6b6b6e;
+      font: bold 13px monospace
+    }
+
+    #pad #dpad button.on {
+      background: none;
+      box-shadow: none;
+      color: #ff5a3c;
+      text-shadow: 0 0 8px #ff5a3c
+    }
+
+    #dpad .u {
+      top: 8px;
+      left: 64px
+    }
+
+    #dpad .dn {
+      bottom: 8px;
+      left: 64px
+    }
+
+    #dpad .l {
+      left: 8px;
+      top: 64px
+    }
+
+    #dpad .r {
+      right: 8px;
+      top: 64px
+    }
+
+    #dpad .c {
+      left: 38px;
+      top: 38px;
+      width: 80px;
+      height: 80px;
+      background: radial-gradient(circle, #000 0 52%, #2c2c2e 54% 100%);
+      border: 0;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, .9)
+    }
+
+    #dpad .knob {
+      position: absolute;
+      left: 48px;
+      top: 48px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      pointer-events: none;
+      background: radial-gradient(circle at 36% 28%, #6a6a6e 0, #242426 38%, #050505 75%);
+      box-shadow: 0 9px 10px rgba(0, 0, 0, .65), inset 0 -4px 6px rgba(0, 0, 0, .85), inset 0 3px 4px rgba(255, 255, 255, .22);
+      transition: transform .08s
+    }
+
+    #dpad:has(.u.on) .knob {
+      transform: translate(0, -16px)
+    }
+
+    #dpad:has(.dn.on) .knob {
+      transform: translate(0, 16px)
+    }
+
+    #dpad:has(.l.on) .knob {
+      transform: translate(-16px, 0)
+    }
+
+    #dpad:has(.r.on) .knob {
+      transform: translate(16px, 0)
+    }
+
+    #pad .f {
+      width: 88px;
+      height: 88px;
+      border: 4px solid #0c0c0d;
+      background: radial-gradient(circle at 38% 30%, #ff8a74 0, #e2321f 45%, #93130a 100%);
+      color: rgba(255, 255, 255, .88);
+      font: 8px 'Press Start 2P', monospace;
+      box-shadow: 0 7px 0 #4d0a04, 0 10px 14px rgba(0, 0, 0, .6), inset 0 3px 5px rgba(255, 255, 255, .4)
+    }
+
+    #pad .f:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #4d0a04, 0 4px 8px rgba(0, 0, 0, .6), inset 0 3px 5px rgba(255, 255, 255, .3)
+    }
+
+    footer nav {
+      display: flex;
+      gap: 18px
+    }
+
+    footer a {
+      color: #4de1ff;
+      text-decoration: none;
+      letter-spacing: .06em
+    }
+
+    footer a:hover {
+      text-decoration: underline
+    }
+
+    @media (max-width:1100px) {
+      #wrap {
+        grid-template-columns: 1fr;
+        gap: 14px
+      }
+
+      #brand {
+        max-width: none;
+        justify-self: stretch;
+        padding: 0 12px;
+        text-align: center
+      }
+
+      #brand h1 {
+        font-size: 26px;
+        margin-bottom: 8px
+      }
+    }
+
+    #modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 10, 16, .7);
+      backdrop-filter: blur(3px);
+      padding: 16px
+    }
+
+    #modal[hidden] {
+      display: none
+    }
+
+    .mbox {
+      max-width: 340px;
+      width: 100%;
+      background: #0f1a26;
+      border: 1px solid rgba(77, 225, 255, .35);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+      text-align: center
+    }
+
+    .mbox h4 {
+      margin: 0 0 8px;
+      color: #4de1ff;
+      font-size: 15px;
+      letter-spacing: .06em
+    }
+
+    .mbox p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #c9d6e2
+    }
+
+    .mrow {
+      display: flex;
+      gap: 8px;
+      justify-content: center
+    }
+
+    .mrow button {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      background: rgba(255, 255, 255, .06);
+      color: var(--fg);
+      font: bold 12px monospace;
+      cursor: pointer
+    }
+
+    .mrow #mYes {
+      background: #4de1ff;
+      color: #001;
+      border-color: #4de1ff
+    }
+
+    #modes {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center
+    }
+
+    #modes button {
+      background: rgba(255, 255, 255, .06);
+      color: var(--fg);
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font: 12px monospace;
+      cursor: pointer
+    }
+
+    #modes button.on {
+      border-color: #4de1ff;
+      color: #4de1ff
+    }
+
+    #fs {
+      background: rgba(255, 255, 255, .08);
+      color: var(--fg);
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font: 12px monospace;
+      cursor: pointer
+    }
+
+    #stage.full,
+    #stage:fullscreen {
+      position: fixed;
+      inset: 0;
+      max-width: none;
+      width: 100%;
+      height: 100%;
+      z-index: 50;
+      padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+      box-sizing: border-box;
+      background: #070b12
+    }
+
+    #stage.full canvas,
+    #stage:fullscreen canvas {
+      flex: 1;
+      min-height: 0;
+      max-width: none;
+      width: 100%;
+      aspect-ratio: auto;
+      object-fit: contain;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none
+    }
+
+    #stage.full .help,
+    #stage:fullscreen .help {
+      display: none
+    }
+
+    .help {
+      font-size: 12px;
+      opacity: .7;
+      text-align: center;
+      max-width: 720px
+    }
+
+    #pad {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+      max-width: 420px;
+      padding: 4px 14px;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none
+    }
+
+    html[data-mode="2"] #pad,
+    html[data-mode="3"] #pad {
+      display: none
+    }
+
+    #dpad {
+      position: relative;
+      flex: 0 0 auto;
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 40%, #1b2a3a, #0b121b);
+      border: 2px solid rgba(77, 225, 255, .3);
+      box-shadow: 0 0 22px rgba(77, 225, 255, .12), inset 0 0 18px rgba(0, 0, 0, .6);
+      touch-action: none;
+      cursor: pointer
+    }
+
+    #pad #dpad button {
+      position: absolute;
+      box-sizing: border-box;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .18);
+      background: rgba(255, 255, 255, .07);
+      color: var(--fg);
+      font: bold 18px monospace;
+      padding: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    #pad #dpad button.on {
+      background: #4de1ff;
+      color: #001;
+      box-shadow: 0 0 14px rgba(77, 225, 255, .7)
+    }
+
+    #dpad .u {
+      top: 6px;
+      left: 52px
+    }
+
+    #dpad .dn {
+      bottom: 6px;
+      left: 52px
+    }
+
+    #dpad .l {
+      left: 6px;
+      top: 52px
+    }
+
+    #dpad .r {
+      right: 6px;
+      top: 52px
+    }
+
+    #dpad .c {
+      position: absolute;
+      left: 62px;
+      top: 62px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #0b121b;
+      border: 1px solid rgba(255, 255, 255, .1)
+    }
+
+    #pad .f {
+      box-sizing: border-box;
+      width: 96px;
+      height: 96px;
+      padding: 0;
+      border-radius: 50%;
+      border: 3px solid #ff9a9a;
+      background: radial-gradient(circle at 35% 30%, #ff6a6a, #b02323);
+      color: #fff;
+      font: 9px 'Press Start 2P', monospace;
+      box-shadow: 0 6px 0 #6e1414, 0 0 20px rgba(255, 80, 80, .35);
+      touch-action: none;
+      cursor: pointer
+    }
+
+    #pad .f:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #6e1414
+    }
+
+    .hint {
+      display: none;
+      font-size: 11px;
+      color: #6f8498;
+      text-align: center;
+      padding: 0 12px
+    }
+
+    #pad button {
+      background: var(--btn);
+      color: var(--fg);
+      border: 1px solid #666;
+      border-radius: 10px;
+      padding: 16px 0;
+      font: bold 18px monospace;
+      touch-action: none
+    }
+
+    @media (pointer:coarse) {
+      .help {
+        display: none
+      }
+
+      .hint {
+        display: block
+      }
+    }
+
+    #lb {
+      width: calc(100% - 20px);
+      max-width: 420px;
+      background: rgba(77, 225, 255, .06);
+      border: 1px solid #2a3a4a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      box-sizing: border-box
+    }
+
+    #lb h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      letter-spacing: .12em;
+      color: #4de1ff;
+      text-transform: uppercase
+    }
+
+    #save {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #2a3a4a;
+      font-size: 13px
+    }
+
+    #save[hidden] {
+      display: none
+    }
+
+    #save input {
+      flex: 1;
+      min-width: 90px;
+      background: #0a0e14;
+      color: var(--fg);
+      border: 1px solid #4a5a6a;
+      border-radius: 6px;
+      padding: 6px;
+      font: inherit
+    }
+
+    #save button {
+      background: #4de1ff;
+      color: #001;
+      border: 0;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font: bold 13px monospace;
+      cursor: pointer
+    }
+
+    #list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: r
+    }
+
+    #list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      font-size: 13px;
+      counter-increment: r
+    }
+
+    #list li::before {
+      content: counter(r) ".";
+      width: 26px;
+      color: #5b7088
+    }
+
+    #list li span {
+      flex: 1
+    }
+
+    #list li.me {
+      color: #ffd23a
+    }
+
+    #list li.empty::before {
+      content: ""
+    }
+  </style>
+</head>
+
+<body>
+  <div id="wrap">
+    <aside id="brand"><span class="tag">Tanques clásicos</span>
+      <h1>WAR<br>TANK</h1>
+      <p>Juego original inspirado en los clásicos de tanques de los 80. Sin afiliación con Namco ni con Battle City;
+        todos los derechos del juego original pertenecen a sus titulares.</p>
+    </aside>
+    <div id="stage">
+      <div id="hud">
+        <div><small>ENEMIGOS</small><b id="hEn">0</b></div>
+        <div><small>NIVEL</small><b id="hLv">1</b></div>
+        <div><small>VIDAS</small><b id="hVi">3</b></div>
+        <div><small>PUNTOS</small><b id="hPt">0</b></div>
+        <div><small>RÉCORD</small><b id="hRe">0</b></div>
+      </div><canvas id="c" width="480" height="416"></canvas>
+
+
+      <div id="modal" hidden>
+        <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTit">
+          <h4 id="mTit">¿Salir de la partida?</h4>
+          <p id="mTxt"></p>
+          <div class="mrow"><button id="mNo">Seguir jugando</button><button id="mYes">Salir y cambiar</button></div>
+        </div>
+      </div>
+      <button id="fsx" aria-label="Salir de pantalla completa">✕</button>
+      <div id="pad">
+        <div id="dpad"><button class="u" data-d="0">▲</button><button class="l" data-d="3">◀</button><i class="c"></i><i
+            class="knob"></i><button class="r" data-d="1">▶</button><button class="dn" data-d="2">▼</button></div>
+        <button class="f" data-f="1">FUEGO</button>
+      </div>
+      <div class="hint">Desliza sobre el juego para mover · doble toque para disparar</div>
+    </div>
+    <aside id="side">
+      <section class="pnl">
+        <h3>MODO DE JUEGO</h3>
+        <div id="modes">
+          <button data-m="1"><span class="ic">1P</span><span><b>Un jugador</b><small>Defiende tu
+                base</small></span></button>
+          <button data-m="2"><span class="ic">2P</span><span><b>Cooperativo</b><small>Juntos contra más
+                enemigos</small></span></button>
+          <button data-m="3"><span class="ic">VS</span><span><b>Versus</b><small>Duelo con bases
+                opuestas</small></span></button>
+        </div><button id="fs">Pantalla completa</button>
+      </section>
+      <section class="pnl">
+        <h3>CONTROLES</h3>
+        <div class="krow"><span class="who j1">JUGADOR 1</span><span class="k">W</span><span class="k">A</span><span
+            class="k">S</span><span class="k">D</span><span>mover</span><span
+            class="k">Espacio</span><span>disparar</span></div>
+        <div class="krow"><span class="who j2">JUGADOR 2</span><span class="k">↑</span><span class="k">←</span><span
+            class="k">↓</span><span class="k">→</span><span>mover</span><span class="k">0</span><span>disparar</span>
+        </div>
+        <div class="tips"><span class="k">P</span><span>Pausa</span><span class="k">F</span><span>Pantalla
+            completa</span><span class="k">1 2 3</span><span>Elegir modo</span><span
+            class="k">Enter</span><span>Iniciar</span></div>
+        <div class="note">Con un jugador sirven WASD y flechas.</div>
+      </section>
+    </aside>
+  </div>
+  <section id="lb">
+    <div id="save" hidden><span>Puntos: <b id="sc"></b></span><input id="nm" maxlength="12" placeholder="Tu nombre"
+        autocomplete="off"><button id="sv">Guardar</button></div>
+    <h3>Mejores puntuaciones</h3>
+    <ol id="list"></ol>
+  </section>
+  <footer><span>by NousLogic</span>
+    <nav><a href="https://interactivo.nouslogic.xyz/" target="_blank" rel="noopener noreferrer">Más juegos</a></nav>
+  </footer>
+  <script>
+    const C = document.getElementById('c'), X = C.getContext('2d'); const COARSE = matchMedia('(pointer:coarse)').matches; if (COARSE) C.width = 416;
+    const T = 16, N = 26, S = 416, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+    let grid, tanks, bullets, fx, player, state = 'menu', paused = false, level = 0, score = 0, lives = 3, toSpawn, spawned, spawnT, respT, winT, tick = 0, base = true, fire = false, dirStack = [];
+
+    let hi = 0; try { hi = +localStorage.wt || 0 } catch (e) { }
+    function genMap() {
+      const R = Math.random, d = Math.min(level, 8), m = [];
+      for (let y = 0; y < 13; y++) {
+        const row = Array(13).fill('.');
+        if (y > 0 && y < 11) for (let x = 0; x <= 6; x++) {
+          const L = row[x - 1], U = m[y - 1] ? m[y - 1][x] : '.', r = R();
+          const bs = (L === 'B' || U === 'B') ? .42 : .16 + d * .012;
+          let c = '.';
+          if (r < bs) c = 'B';
+          else if (r < bs + .05 && !'SW'.includes(L) && !'SW'.includes(U)) c = R() < .5 ? 'S' : 'W';
+          else if (r < bs + .1) c = 'T';
+          row[x] = row[12 - x] = c;
+        }
+        if (mode === 3) { if (y > 6) m[12 - y].forEach((c, i) => row[i] = c); else { if (y === 1) [5, 6, 7].forEach(x => row[x] = 'B'); if (y === 0) [5, 7].forEach(x => row[x] = 'B') } }
+        else { if (y === 11) [5, 6, 7].forEach(x => row[x] = 'B'); if (y === 12) [5, 7].forEach(x => row[x] = 'B') }
+        m.push(row);
+      }
+      return m.map(r => r.join(''));
+    }
+    function loadLevel() {
+      grid = new Array(N * N).fill(0); TX.clearRect(0, 0, 416, 416); tanks = []; bullets = []; fx = []; base = true; toSpawn = mode === 3 ? 0 : mode === 2 ? 30 : 20; spawned = 0; spawnT = 60;
+      const m = genMap();
+      for (let ty = 0; ty < 13; ty++)for (let tx = 0; tx < 13; tx++) {
+        const v = { B: 1, S: 2, W: 3, T: 4 }[m[ty][tx]] || 0;
+        if (v) for (let i = 0; i < 4; i++)grid[(ty * 2 + (i >> 1)) * N + tx * 2 + (i & 1)] = v;
+      }
+      baseB = [1, 1];
+      for (let y = 24; y < 26; y++) {
+        for (let x = 12; x < 14; x++) { grid[y * N + x] = 5; if (mode === 3) grid[(25 - y) * N + x] = 6 }
+      }
+      player = null; player2 = null;
+      if (!gone[1]) spawnPlayer();
+      if (mode > 1 && !demoOn) { if (!gone[2]) spawnP2(); }
+    }
+    function mk(o) { const t = Object.assign({ x: 0, y: 0, d: 0, hp: 1, cd: 0, shield: 180, anim: 0, p: 0, tm: 1 }, o); tanks.push(t); return t }
+    function spawnPlayer() { player = mk({ p: 1, x: 128, y: 384 }) }
+    function spawnP2() { player2 = mk(mode === 3 ? { p: 2, x: 256, y: 0, d: 2, tm: 2 } : { p: 2, x: 256, y: 384, tm: 1 }) }
+    function spawnBot(m) { mk({ bot: 1, tm: m, x: m === 1 ? 160 : 224, y: 384, shield: 120 }) }
+    function newGame() { demoOn = 0; over = 0; hideSave(); level = 0; mode = selMode; document.documentElement.dataset.mode = mode; vlose = 0; gone = [0, 0, 0]; botT = [0, 0, 0]; score = 0; lives = 3; score2 = 0; lives2 = 3; paused = false; loadLevel(); state = 'play' }
+
+    function blocked(t, nx, ny) {
+      if (nx < 0 || ny < 0 || nx + 32 > S || ny + 32 > S) return true;
+      for (let cy = ny / T | 0; cy <= (ny + 31) / T | 0; cy++)for (let cx = nx / T | 0; cx <= (nx + 31) / T | 0; cx++) {
+        const g = grid[cy * N + cx]; if (g === 1 || g === 2 || g === 3 || g === 5 || g === 6) return true;
+      }
+      for (const o of tanks) if (o !== t && !o.dead && Math.abs(o.x - nx) < 32 && Math.abs(o.y - ny) < 32) return true;
+      return false;
+    }
+    function move(t, d, sp) {
+      if (t.d !== d) {
+        t.d = d;
+        const sx = d % 2 ? t.x : Math.round(t.x / 8) * 8, sy = d % 2 ? Math.round(t.y / 8) * 8 : t.y;
+        if (!blocked(t, sx, sy)) { t.x = sx; t.y = sy }
+      }
+      const nx = t.x + DX[d] * sp, ny = t.y + DY[d] * sp;
+      if (blocked(t, nx, ny)) return false;
+      t.x = nx; t.y = ny; stamp(t, sp); return true;
+    }
+    const bulletOf = t => bullets.some(b => b.o === t && !b.dead);
+    function shoot(t, sp) {
+      bullets.push({ x: t.x + 16 + DX[t.d] * 16, y: t.y + 16 + DY[t.d] * 16, d: t.d, o: t, sp });
+    }
+    function boom(x, y, r = 14) { fx.push({ x, y, t: 0, r }) }
+    function lost(i) { gone[i] = 1; if (mode === 3) { vlose = i; state = 'over' } else if (gone[1] && (mode === 1 || gone[2])) state = 'over' }
+    function killTank(t) {
+      boom(t.x + 16, t.y + 16, 26); t.dead = true;
+      if (t.bot) return;
+      if (t.p === 2) { player2 = null; if (lives2 > 0) { lives2--; respT2 = 70 } else lost(2) }
+      else { player = null; if (lives > 0) { lives--; respT = 70 } else lost(1) }
+    }
+    function addScore(o, pts) {
+      const two = o.p === 2 || (o.bot && o.tm === 2);
+      if (two) score2 += pts; else score += pts;
+      const s = two ? score2 : score;
+      if (!demoOn && s > hi) { hi = s; try { localStorage.wt = hi } catch (e) { } }
+    }
+    function step(b) {
+      if (b.x < 0 || b.y < 0 || b.x >= S || b.y >= S) { b.dead = true; boom(Math.max(0, Math.min(S, b.x)), Math.max(0, Math.min(S, b.y)), 6); return }
+      const px = b.x + DX[b.d] * 3, py = b.y + DY[b.d] * 3;
+      if (px >= 0 && py >= 0 && px < S && py < S) {
+        const cx = px / T | 0, cy = py / T | 0, i = cy * N + cx, g = grid[i];
+        if (g === 1) {
+          grid[i] = 0; const j = b.d % 2 ? (cy ^ 1) * N + cx : cy * N + (cx ^ 1); if (grid[j] === 1) grid[j] = 0;
+          b.dead = true; boom(b.x, b.y, 8); return;
+        }
+        if (g === 2) { b.dead = true; boom(b.x, b.y, 6); return }
+        if (g === 5 || g === 6) {
+          b.dead = true;
+          if (mode === 3) { const k = g - 5; if (b.o.tm !== k + 1 && baseB[k]) { baseB[k] = 0; vlose = k + 1; boom(208, k ? 16 : 400, 30); state = 'over' } }
+          else if (g === 5 && base && (b.o.tm === 0 || mode === 1)) { base = false; boom(208, 400, 30); state = demoOn ? 'menu' : 'over' }
+          return;
+        }
+      }
+      for (const o of bullets) if (o !== b && !o.dead && o.o.tm !== b.o.tm && Math.abs(o.x - b.x) < 6 && Math.abs(o.y - b.y) < 6) { o.dead = b.dead = true; return }
+      for (const t of tanks) {
+        if (t.dead || t.tm === b.o.tm) continue;
+        if (b.x > t.x && b.x < t.x + 32 && b.y > t.y && b.y < t.y + 32) {
+          b.dead = true;
+          if (t.p || t.bot) { if (!t.shield) { killTank(t); if (b.o.tm && b.o.tm !== t.tm) addScore(b.o, 500) } else boom(b.x, b.y, 6) }
+          else if (--t.hp <= 0) { t.dead = true; const pts = t.fast ? 200 : t.armor ? 300 : 100; addScore(b.o, pts); fx.push({ x: t.x + 16, y: t.y + 8, t: 0, txt: '+' + pts }); boom(t.x + 16, t.y + 16, 22) }
+          else boom(b.x, b.y, 8);
+          return;
+        }
+      }
+    }
+    function update() {
+      tick++; if (state === 'over' && !over) { over = 1; onOver() }
+      if (paused || state === 'over' || (state === 'menu' && !demoOn)) return;
+      fadeTracks();
+      if (demoOn && (!base || (toSpawn === 0 && !tanks.some(t => t.tm === 0)))) startDemo();
+      if (state === 'win') { if (--winT <= 0) { level++; loadLevel(); state = 'play' } return }
+      if (player) {
+        const d = demoOn ? demoAI() : dirStack[dirStack.length - 1];
+        if (d !== undefined) { move(player, d, 2); player.anim++ }
+        if (player.shield > 0) player.shield--;
+        if ((demoOn ? Math.random() < .1 : fire) && !bulletOf(player)) shoot(player, 5);
+      } else if (!gone[1] && --respT <= 0) spawnPlayer();
+      if (player2) { const d = dirStack2[dirStack2.length - 1]; if (d !== undefined) { move(player2, d, 2); player2.anim++ } if (player2.shield > 0) player2.shield--; if (fire2 && !bulletOf(player2)) shoot(player2, 5) }
+      else if (mode > 1 && !gone[2] && --respT2 <= 0) spawnP2();
+
+      if (toSpawn > 0 && --spawnT <= 0) {
+        if (tanks.filter(t => t.tm === 0).length < (mode === 2 ? 7 : 4)) {
+          const sx = [0, 192, 384][spawned % 3];
+          if (!blocked({}, sx, 0)) {
+            const fast = spawned % 3 === 1, armor = spawned % 4 === 3;
+            tanks.push({ p: 0, tm: 0, x: sx, y: 0, d: 2, nd: 2, t: 30, hp: armor ? 3 : 1, fast, armor, sp: fast ? 2 : 1, cd: 0, anim: 0 });
+            spawned++; toSpawn--; spawnT = mode === 2 ? 90 : 140;
+          } else spawnT = 30;
+        } else spawnT = 40;
+      }
+      for (const e of tanks) {
+        if (e.p || e.bot || e.dead) continue;
+        e.anim++;
+        if (--e.t <= 0) { e.nd = Math.random() < .4 ? 2 : Math.random() * 4 | 0; e.t = 40 + Math.random() * 90 | 0 }
+        if (!move(e, e.nd, e.sp)) e.t = 0;
+        if (Math.random() < .025 && !bulletOf(e)) shoot(e, 3);
+      }
+      for (const b of bullets) for (let s = 0; s < b.sp && !b.dead; s++) { b.x += DX[b.d]; b.y += DY[b.d]; step(b) }
+      bullets = bullets.filter(b => !b.dead);
+      tanks = tanks.filter(t => !t.dead);
+      for (const f of fx) f.t++;
+      fx = fx.filter(f => f.t < (f.txt ? 40 : 18));
+      if (state === 'play' && mode !== 3 && toSpawn === 0 && !tanks.some(t => t.tm === 0)) { state = 'win'; winT = 150 }
+    }
+
+    function drawTank(t) {
+      X.save(); X.translate(t.x + 16, t.y + 16); X.rotate(t.d * Math.PI / 2); const gc = t.p === 2 || (t.bot && t.tm === 2) ? '#4cd964' : (t.p || t.bot) ? '#ffd23a' : null; if (gc) { X.shadowColor = gc; X.shadowBlur = 12 }
+      const a = t.p === 2 ? ['#4cd964', '#217a35'] : t.p ? ['#e8c400', '#9c7f00'] : t.bot ? (t.tm === 1 ? ['#f3dd6a', '#9c8a3a'] : ['#9be8a8', '#3a8a4a']) : t.armor ? [['#bbb', '#777', '#d07070', '#c04040'][t.hp] || '#c04040', '#444'] : t.fast ? ['#e6e6e6', '#777'] : ['#b4b4b4', '#666'];
+      X.fillStyle = a[0]; X.fillRect(-14, -14, 7, 28); X.fillRect(7, -14, 7, 28);
+      X.fillStyle = '#222'; const off = (t.anim >> 1) % 4;
+      for (let i = -1; i < 7; i++) { const y = -14 + i * 4 + off; if (y >= -14 && y < 14) { X.fillRect(-14, y, 7, 1); X.fillRect(7, y, 7, 1) } }
+      X.fillStyle = a[0]; X.fillRect(-7, -10, 14, 20);
+      X.fillStyle = a[1]; X.fillRect(-4, -4, 8, 8); X.fillRect(-2, -16, 4, 13);
+      X.restore();
+      if (t.shield > 0 && (tick >> 2) % 2) { X.strokeStyle = '#8cf'; X.lineWidth = 2; X.strokeRect(t.x + 1, t.y + 1, 30, 30) }
+    }
+    function drawCell(x, y, g) {
+      if (g === 1) { X.fillStyle = '#a8421a'; X.fillRect(x, y, 16, 16); X.fillStyle = '#2e1206'; X.fillRect(x, y + 7, 16, 1); X.fillRect(x, y + 15, 16, 1); X.fillRect(x + 7, y, 1, 7); X.fillRect(x + 3, y + 8, 1, 7); X.fillRect(x + 11, y + 8, 1, 7) }
+      else if (g === 2) { X.fillStyle = '#8a8a8a'; X.fillRect(x, y, 16, 16); X.fillStyle = '#dcdcdc'; X.fillRect(x + 2, y + 2, 12, 12); X.fillStyle = '#777'; X.fillRect(x + 5, y + 5, 6, 6) }
+      else if (g === 3) { X.fillStyle = '#1a4fd0'; X.fillRect(x, y, 16, 16); X.fillStyle = '#8fb0ff'; X.fillRect(x, y + ((tick >> 4) % 2 ? 3 : 9), 16, 2) }
+    }
+    function draw() {
+      X.fillStyle = '#000'; X.fillRect(0, 0, 480, 416); X.drawImage(GR, 0, 0); X.drawImage(TK, 0, 0);
+      for (let cy = 0; cy < N; cy++)for (let cx = 0; cx < N; cx++) { const g = grid && grid[cy * N + cx]; if (g >= 1 && g <= 3) drawCell(cx * T, cy * T, g) }
+      if (grid) {
+        if (mode === 3) { drawBase(192, baseB[0], '#ffd23a'); drawBase(192, baseB[1], '#4cd964', 1) } else drawBase(192, base);
+        for (const t of tanks) drawTank(t);
+        X.fillStyle = '#fff'; for (const b of bullets) X.fillRect(b.x - 3, b.y - 3, 6, 6);
+        X.globalAlpha = .5; for (let cy = 0; cy < N; cy++)for (let cx = 0; cx < N; cx++)if (grid[cy * N + cx] === 4) {
+          const x = cx * T, y = cy * T; X.fillStyle = '#1f7a1f'; X.fillRect(x, y, 16, 16); X.fillStyle = '#0c4a0c';
+          for (let i = 0; i < 4; i++)for (let j = 0; j < 4; j++)if ((i + j) % 2) X.fillRect(x + i * 4, y + j * 4, 4, 4)
+        } X.globalAlpha = 1;
+        for (const f of fx) { if (f.txt) { X.globalAlpha = 1 - f.t / 40; X.fillStyle = '#fff'; X.font = 'bold 11px monospace'; X.fillText(f.txt, f.x - 14, f.y - f.t * .6); X.globalAlpha = 1; continue } const k = f.t / 18; X.fillStyle = k < .5 ? '#ffd23a' : '#ff6a1a'; X.beginPath(); X.arc(f.x, f.y, f.r * (.4 + k), 0, 7); X.fill() }
+      }
+      // panel
+      X.fillStyle = '#0a0e14'; X.fillRect(416, 0, 64, 416); X.fillStyle = '#4de1ff'; X.fillRect(416, 0, 2, 416);
+      if (grid && !demoOn) {
+        const lab = (s, y) => { X.fillStyle = '#5b7088'; X.font = '9px monospace'; X.fillText(s, 426, y) };
+        lab('ENEMIGOS', 20);
+        X.fillStyle = '#ff5d5d';
+        for (let i = 0, n = toSpawn + tanks.filter(t => t.tm === 0).length; i < n; i++) { X.beginPath(); X.arc(431 + (i % 5) * 11, 34 + (i / 5 | 0) * 11, 3.5, 0, 7); X.fill() }
+        lab('NIVEL', 130); X.fillStyle = '#4de1ff'; X.font = 'bold 26px monospace'; X.fillText(String(level + 1).padStart(2, '0'), 426, 158);
+        lab(mode > 1 ? 'J1 VIDAS' : 'VIDAS', 190); X.fillStyle = '#ffd23a';
+        for (let i = 0; i < Math.min(lives, 5); i++) { X.fillRect(427 + i * 11, 200, 7, 9); X.fillRect(429 + i * 11, 197, 3, 3) }
+        if (!lives) { X.fillStyle = '#5b7088'; X.font = '10px monospace'; X.fillText('última', 426, 209) }
+        lab(mode > 1 ? 'J1 PUNTOS' : 'PUNTOS', 250);
+        X.save(); X.shadowColor = '#4de1ff'; X.shadowBlur = 8; X.fillStyle = '#fff'; X.font = 'bold 14px monospace'; X.fillText(score, 426, 272); X.restore();
+        if (mode > 1) { lab('J2 VIDAS', 296); X.fillStyle = '#4cd964'; for (let i = 0; i < Math.min(lives2, 5); i++) { X.fillRect(427 + i * 11, 306, 7, 9); X.fillRect(429 + i * 11, 303, 3, 3) } lab('J2 PUNTOS', 340); X.save(); X.shadowColor = '#4cd964'; X.shadowBlur = 8; X.fillStyle = '#fff'; X.font = 'bold 14px monospace'; X.fillText(score2, 426, 362); X.restore(); lab('RÉCORD', 392); X.fillStyle = '#8ea3b8'; X.font = 'bold 12px monospace'; X.fillText(hi, 426, 408) } else { lab('RÉCORD', 310); X.fillStyle = '#8ea3b8'; X.font = 'bold 12px monospace'; X.fillText(hi, 426, 328) }
+      }
+      const msg = (a, b, col = '#fff') => { X.fillStyle = state === 'menu' ? 'rgba(0,0,0,.3)' : 'rgba(0,0,0,.7)'; X.fillRect(0, 0, 416, 416); if (state === 'menu') { X.fillStyle = 'rgba(0,0,0,.6)'; X.fillRect(0, 150, 416, 100) } X.textAlign = 'center'; X.fillStyle = col; X.font = 'bold 34px monospace'; X.fillText(a, 208, 190); X.fillStyle = '#fff'; X.font = 'bold 13px monospace'; X.fillText(b, 208, 222); X.textAlign = 'left' };
+      if (state === 'menu') { msg('WAR TANK', 'Enter o toca para jugar', '#e8c400'); X.textAlign = 'center'; X.fillStyle = '#9fd'; X.font = '10px monospace'; X.fillText('1 Solo · 2 Cooperativo · 3 Versus', 208, 242); X.textAlign = 'left' }
+      else if (state === 'over') msg(mode === 3 ? (vlose ? (vlose === 1 ? 'GANA J2' : 'GANA J1') : score === score2 ? 'EMPATE' : score > score2 ? 'GANA J1' : 'GANA J2') : 'GAME OVER', mode === 1 ? 'Puntos ' + score + ' · Récord ' + hi + ' · Enter' : 'J1 ' + score + ' · J2 ' + score2 + ' · Enter', '#e33');
+      else if (state === 'win') msg('¡NIVEL ' + (level + 1) + ' LIMPIO!', 'Prepárate...', '#4c4');
+      else if (paused) msg('PAUSA', 'P para continuar');
+    }
+    let last = 0, acc = 0;
+    function loop(t) { acc += Math.min(100, t - last); last = t; while (acc >= 1000 / 60) { update(); acc -= 1000 / 60 } draw(); if (COARSE) updateHud(); requestAnimationFrame(loop) }
+    let demoOn = 0, dAI = { d: 0, t: 0 }, mode = 1, selMode = 1, gone = [0, 0, 0], botT = [0, 0, 0], player2 = null, lives2 = 3, score2 = 0, respT2 = 0, dirStack2 = [], fire2 = false, baseB = [1, 1], vlose = 0;
+    const TK = document.createElement('canvas'), GR = document.createElement('canvas');
+    TK.width = TK.height = GR.width = GR.height = 416;
+    const TX = TK.getContext('2d');
+    { const g = GR.getContext('2d'); g.fillStyle = '#1d160f'; g.fillRect(0, 0, 416, 416); for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(0,0,0,.25)' : 'rgba(120,90,55,.12)'; g.fillRect(Math.random() * 416 | 0, Math.random() * 416 | 0, 2 + Math.random() * 3 | 0, 1 + Math.random() * 2 | 0) } }
+    function updateHud() {
+      const s = (id, v) => { const e = document.getElementById(id); v = String(v); if (e.textContent !== v) e.textContent = v };
+      s('hEn', demoOn ? '-' : toSpawn + tanks.filter(t => t.tm === 0).length);
+      s('hLv', demoOn ? '-' : level + 1); s('hVi', demoOn ? '-' : lives); s('hPt', demoOn ? '-' : score); s('hRe', hi);
+    }
+    function stamp(t, sp) {
+      t.tk = (t.tk || 0) + sp; if (t.tk < 4) return; t.tk -= 4;
+      const cx = t.x + 16 | 0, cy = t.y + 16 | 0, h = t.d % 2 === 1;
+      for (const s of [-11, 11]) {
+        const x = h ? cx - 1 : cx + s - 3, y = h ? cy + s - 3 : cy - 1;
+        TX.fillStyle = 'rgba(6,4,2,.6)'; TX.fillRect(x, y, h ? 2 : 7, h ? 7 : 2);
+        TX.fillStyle = 'rgba(125,98,62,.28)'; TX.fillRect(h ? x + 2 : x, h ? y : y + 2, h ? 1 : 7, h ? 7 : 1);
+      }
+    }
+    function fadeTracks() {
+      if (tick % 24) return;
+      TX.globalCompositeOperation = 'destination-out'; TX.fillStyle = 'rgba(0,0,0,.05)'; TX.fillRect(0, 0, 416, 416); TX.globalCompositeOperation = 'source-over';
+    }
+    function drawBase(ox, ok, c, f) {
+      if (f) { X.save(); X.translate(0, 416); X.scale(1, -1) }
+      const cx = ox + 16, cy = 399;
+      X.fillStyle = ok ? (c || '#e6e6e6') : '#555';
+      X.beginPath();
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 13, a = -Math.PI / 2 + i * Math.PI / 5; const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r; i ? X.lineTo(px, py) : X.moveTo(px, py) }
+      X.closePath(); X.fill();
+      if (ok) { X.fillStyle = '#c33'; X.beginPath(); X.arc(cx, cy, 3, 0, 7); X.fill() }
+      else { X.fillRect(cx - 12, cy + 6, 24, 4) }
+      if (f) X.restore();
+    }
+    function botAI(b) {
+      const s = b.s || (b.s = { d: b.d, t: 0 });
+      if (--s.t <= 0 || !canGo(b, s.d)) {
+        let best = null, bd = 1e9;
+        for (const e of tanks) if (!e.dead && e.tm !== b.tm) { const k = Math.abs(e.x - b.x) + Math.abs(e.y - b.y); if (k < bd) { bd = k; best = e } }
+        const o = [];
+        if (best) { const dx = best.x - b.x, dy = best.y - b.y; if (Math.abs(dy) >= Math.abs(dx)) o.push(dy < 0 ? 0 : 2, dx < 0 ? 3 : 1); else o.push(dx < 0 ? 3 : 1, dy < 0 ? 0 : 2) }
+        o.push(Math.random() * 4 | 0, Math.random() * 4 | 0);
+        const f = o.find((d, i) => (i > 1 || Math.random() < .7) && canGo(b, d));
+        s.d = f === undefined ? Math.random() * 4 | 0 : f; s.t = 20 + Math.random() * 40 | 0;
+      }
+      move(b, s.d, 2);
+      if (Math.random() < .05 && !bulletOf(b)) shoot(b, 4);
+    }
+    function botsUpdate() {
+      for (const m of [1, 2]) if (!tanks.some(t => t.bot && t.tm === m)) { if (!botT[m]) botT[m] = 360; else if (--botT[m] <= 0) { botT[m] = 0; spawnBot(m) } }
+      for (const b of tanks) if (b.bot && !b.dead) { b.anim++; if (b.shield > 0) b.shield--; botAI(b) }
+    }
+    const pid = k => mode > 1 && k.startsWith('Arrow') ? 2 : 1;
+    function kp(k) { const d = KD[k]; if (pid(k) === 2) { dirStack2 = dirStack2.filter(x => x !== d); dirStack2.push(d) } else press(d) }
+    function kr(k) { const d = KD[k]; if (pid(k) === 2) dirStack2 = dirStack2.filter(x => x !== d); else rel(d) }
+    function hl() { document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', +b.dataset.m === selMode)) }
+    document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => { const m = +b.dataset.m; if (state === 'play' || state === 'win') { if (m !== mode) askSwitch(m); return } selMode = m; hl(); if (state === 'menu' || state === 'over') newGame() }));
+    hl();
+    function canGo(t, d) { return !blocked(t, t.x + DX[d] * 2, t.y + DY[d] * 2) }
+    function demoAI() {
+      if (--dAI.t <= 0 || !canGo(player, dAI.d)) {
+        let best = null, bd = 1e9;
+        for (const e of tanks) if (!e.p) { const k = Math.abs(e.x - player.x) + Math.abs(e.y - player.y); if (k < bd) { bd = k; best = e } }
+        const o = [];
+        if (best) { const dx = best.x - player.x, dy = best.y - player.y; if (Math.abs(dy) >= Math.abs(dx)) o.push(dy < 0 ? 0 : 2, dx < 0 ? 3 : 1); else o.push(dx < 0 ? 3 : 1, dy < 0 ? 0 : 2) }
+        o.push(Math.random() * 4 | 0, Math.random() * 4 | 0);
+        const f = o.find((d, i) => (i > 1 || Math.random() < .75) && canGo(player, d));
+        dAI.d = f === undefined ? Math.random() * 4 | 0 : f; dAI.t = 20 + Math.random() * 40 | 0;
+      }
+      return dAI.d;
+    }
+    function startDemo() { demoOn = 1; mode = 1; document.documentElement.dataset.mode = 1; gone = [0, 0, 0]; botT = [0, 0, 0]; level = Math.random() * 6 | 0; lives = 99; score = 0; paused = false; loadLevel(); state = 'menu' }
+    startDemo();
+    requestAnimationFrame(t => { last = t; loop(t) });
+
+    let board = [], over = 0, lastD = 0;
+    try { board = JSON.parse(localStorage.wtb || '[]') } catch (e) { }
+    const $ = id => document.getElementById(id);
+    function renderBoard() {
+      const ol = $('list'); ol.textContent = '';
+      board.sort((a, b) => b.s - a.s);
+      if (!board.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Aún no hay puntuaciones'; ol.appendChild(li) }
+      board.slice(0, 10).forEach(r => { const li = document.createElement('li'), n = document.createElement('span'), s = document.createElement('b'); n.textContent = r.n; s.textContent = r.s; if (r.d === lastD) li.className = 'me'; li.append(n, s); ol.appendChild(li) });
+    }
+    function rank() { return mode === 1 ? score : mode === 2 ? score + score2 : Math.max(score, score2) }
+    function onOver() { if (rank() > 0) { $('sc').textContent = rank(); $('save').hidden = false } }
+    function hideSave() { $('save').hidden = true }
+    function save() {
+      if ($('save').hidden) return;
+      lastD = Date.now(); board.push({ n: $('nm').value.trim().slice(0, 12) || 'Anónimo', s: rank(), d: lastD });
+      board.sort((a, b) => b.s - a.s); board = board.slice(0, 20);
+      try { localStorage.wtb = JSON.stringify(board) } catch (e) { }
+      hideSave(); renderBoard();
+    }
+    $('sv').addEventListener('click', save); renderBoard();
+    const stage = $('stage');
+    function syncSide() {
+      const on = (document.fullscreenElement === stage || stage.classList.contains('full')) && !COARSE, s = $('side');
+      if (on && s.parentNode !== stage) { stage.appendChild(s); stage.classList.add('withside') }
+      else if (!on && s.parentNode === stage) { $('wrap').appendChild(s); stage.classList.remove('withside') }
+    }
+    function setLabel() { $('fs').textContent = (document.fullscreenElement || stage.classList.contains('full')) ? 'Salir de pantalla completa' : 'Pantalla completa'; syncSide() }
+    function exitFS() { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); stage.classList.remove('full'); document.documentElement.classList.remove('fs'); setLabel() }
+    function pseudo() { stage.classList.add('full'); document.documentElement.classList.add('fs'); setLabel() }
+    function toggleFS() {
+      if (document.fullscreenElement || stage.classList.contains('full')) return exitFS();
+      try { stage.requestFullscreen ? stage.requestFullscreen().catch(pseudo) : pseudo() } catch (e) { pseudo() }
+    }
+    $('fs').addEventListener('click', toggleFS);
+    document.addEventListener('fullscreenchange', setLabel);
+    let pendM = 0, prevPaused = false;
+    const MN = { 1: '1 Jugador', 2: '2 Jugadores · Cooperativo', 3: '2 Jugadores · Versus' };
+    function askSwitch(m) {
+      pendM = m; dirStack = []; dirStack2 = []; fire = false; fire2 = false; prevPaused = paused;
+      if (state === 'play') paused = true;
+      $('mTxt').textContent = 'Hay una partida en curso. ¿Quieres salir de ella y empezar en modo ' + MN[m] + '?';
+      $('modal').hidden = false; $('mNo').focus();
+    }
+    function closeModal(yes) {
+      $('modal').hidden = true;
+      if (yes) { selMode = pendM; hl(); newGame() } else paused = prevPaused;
+    }
+    const dp = $('dpad'); let dpAct = false, sw = null, lastTap = 0;
+    function fireNow() { if (player && state === 'play' && !paused && !bulletOf(player)) shoot(player, 5) }
+    function dpDir(e) {
+      const r = dp.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      if (Math.hypot(dx, dy) < r.width * .12) return;
+      const d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+      dirStack = [d];
+      dp.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.d === d));
+    }
+    function dpEnd() { dpAct = false; dirStack = []; dp.querySelectorAll('button').forEach(b => b.classList.remove('on')) }
+    dp.addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'menu' || state === 'over') newGame(); dpAct = true; try { dp.setPointerCapture(e.pointerId) } catch (x) { } dpDir(e) });
+    dp.addEventListener('pointermove', e => { if (dpAct) dpDir(e) });
+    dp.addEventListener('pointerup', dpEnd); dp.addEventListener('pointercancel', dpEnd);
+    C.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' || mode !== 1 || state !== 'play') return;
+      const n0 = performance.now(); if (n0 - lastTap < 400) { fireNow(); lastTap = 0 }
+      sw = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: n0, ds: false };
+      try { C.setPointerCapture(e.pointerId) } catch (x) { }
+    });
+    C.addEventListener('pointermove', e => {
+      if (!sw || e.pointerId !== sw.id) return;
+      const dx = e.clientX - sw.x, dy = e.clientY - sw.y, h = Math.hypot(dx, dy);
+      if (h > 14) { dirStack = [Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)]; sw.ds = true; if (h > 40) { sw.x += dx * .5; sw.y += dy * .5 } }
+    });
+    function swEnd(e) {
+      if (!sw || e.pointerId !== sw.id) return;
+      const now = performance.now(), moved = Math.hypot(e.clientX - sw.sx, e.clientY - sw.sy);
+      if (sw.ds) dirStack = [];
+      if (e.type === 'pointerup' && moved < 20 && now - sw.t < 350) lastTap = now;
+      sw = null;
+    }
+    C.addEventListener('pointerup', swEnd); C.addEventListener('pointercancel', swEnd);
+    $('fsx').addEventListener('click', exitFS);
+    $('mYes').addEventListener('click', () => closeModal(true));
+    $('mNo').addEventListener('click', () => closeModal(false));
+    $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(false) });
+    const KD = { ArrowUp: 0, w: 0, W: 0, ArrowRight: 1, d: 1, D: 1, ArrowDown: 2, s: 2, S: 2, ArrowLeft: 3, a: 3, A: 3 };
+    const press = d => { dirStack = dirStack.filter(x => x !== d); dirStack.push(d) }, rel = d => dirStack = dirStack.filter(x => x !== d);
+    addEventListener('keydown', e => {
+      if (!$('modal').hidden) { if (e.key === 'Escape') closeModal(false); return } if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') save(); return }
+      if (e.key in KD) { kp(e.key); e.preventDefault() }
+      else if (e.key === ' ') { fire = true; e.preventDefault() }
+      else if (e.key === '0') fire2 = true;
+      else if (/^[123]$/.test(e.key) && (state === 'menu' || state === 'over')) { selMode = +e.key; hl(); newGame() }
+      else if (e.key === 'Enter' && (state === 'menu' || state === 'over')) newGame();
+      else if ((e.key === 'p' || e.key === 'P') && state === 'play') paused = !paused;
+      else if (e.key === 'f' || e.key === 'F') toggleFS();
+      else if (e.key === 'Escape' && stage.classList.contains('full')) exitFS();
+    });
+    addEventListener('keyup', e => { if (e.key in KD) kr(e.key); else if (e.key === ' ') fire = false; else if (e.key === '0') fire2 = false });
+    C.addEventListener('pointerdown', () => { if (state === 'menu' || state === 'over') newGame() });
+    document.querySelectorAll('#pad button').forEach(b => {
+      const d = b.dataset.d;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'menu' || state === 'over') newGame(); d !== undefined ? press(+d) : fire = true });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { d !== undefined ? rel(+d) : fire = false }));
+    });
+  </script>
+</body>
+
+</html>
